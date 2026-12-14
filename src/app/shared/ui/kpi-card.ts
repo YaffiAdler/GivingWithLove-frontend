@@ -1,11 +1,12 @@
 import { Component, computed, input } from '@angular/core';
+import { DECIMAL_FORMAT, INTEGER_FORMAT } from '../format/number-format';
 
 /** `integer` for counts; `decimal` for hours and money, which the server rounds to 2 places. */
 export type KpiFormat = 'integer' | 'decimal';
 
 const FORMATTERS: Readonly<Record<KpiFormat, Intl.NumberFormat>> = {
-  integer: new Intl.NumberFormat('he-IL', { maximumFractionDigits: 0 }),
-  decimal: new Intl.NumberFormat('he-IL', { maximumFractionDigits: 2 }),
+  integer: INTEGER_FORMAT,
+  decimal: DECIMAL_FORMAT,
 };
 
 /** One headline number with its label. The value is shown as given; only its format changes. */

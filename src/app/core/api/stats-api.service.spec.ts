@@ -49,12 +49,32 @@ describe('StatsApiService', () => {
   });
 
   it('sends no range when none is given', () => {
-    service.project(11).subscribe();
+    service.findProject(11).subscribe();
 
     const request = http.expectOne((req) => req.url === `${STATS_URL}/projects/11`);
     expect(request.request.method).toBe('GET');
     expect(request.request.params.keys()).toEqual([]);
     request.flush({});
+  });
+
+  it('emits null for an unknown project', () => {
+    let result: unknown;
+    service.findProject(99999).subscribe((stats) => (result = stats));
+
+    http
+      .expectOne((req) => req.url === `${STATS_URL}/projects/99999`)
+      .flush(null, { status: 404, statusText: 'Not Found' });
+    expect(result).toBeNull();
+  });
+
+  it('rethrows any other project error', () => {
+    let failed = false;
+    service.findProject(11).subscribe({ error: () => (failed = true) });
+
+    http
+      .expectOne((req) => req.url === `${STATS_URL}/projects/11`)
+      .flush(null, { status: 500, statusText: 'Server Error' });
+    expect(failed).toBeTrue();
   });
 
   it('gets the volunteer ranking with paging, sort and range', () => {

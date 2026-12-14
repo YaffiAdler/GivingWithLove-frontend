@@ -1,0 +1,78 @@
+<div class="page analytics-page">
+  <nav class="breadcrumb" aria-label="מיקום">
+    <a [routerLink]="overviewLink" [queryParams]="rangeState.linkParams()">פעילות הארגון</a>
+    <span class="breadcrumb-separator" aria-hidden="true">‹</span>
+    <span aria-current="page">דירוג מתנדבים</span>
+  </nav>
+
+  <div class="analytics-header">
+    <h1 class="title">דירוג מתנדבים</h1>
+  </div>
+
+  <div class="analytics-panel">
+    <app-date-range-filter
+      [range]="rangeState.range()"
+      (rangeChange)="rangeState.setRange($event)"
+    ></app-date-range-filter>
+  </div>
+
+  <div class="analytics-panel table-panel">
+    <table
+      class="stats-table"
+      matSort
+      matSortDisableClear
+      matSortStart="desc"
+      [matSortActive]="initialSort.active"
+      [matSortDirection]="initialSort.direction"
+      (matSortChange)="changeSort($event)"
+    >
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>שם</th>
+          <th mat-sort-header="count">התנדבויות</th>
+          <th mat-sort-header="hours">שעות</th>
+          <th>שווי (₪)</th>
+          <th mat-sort-header="lastDate">התנדבות אחרונה</th>
+          <th>פרטים</th>
+        </tr>
+      </thead>
+      <tbody>
+        @if (ranking.loading()) {
+          <tr><td colspan="7"><app-loading></app-loading></td></tr>
+        } @else if (ranking.failed()) {
+          <tr>
+            <td colspan="7">
+              <app-error-state message="שגיאה בטעינת הדירוג" (retry)="ranking.reload()"></app-error-state>
+            </td>
+          </tr>
+        } @else {
+          @for (row of ranking.items(); track row.volunteerCode; let index = $index) {
+            <tr>
+              <td>{{ ranking.pageIndex() * ranking.pageSize() + index + 1 }}</td>
+              <td>{{ (row | personName) || 'מתנדב ' + row.volunteerCode }}</td>
+              <td>{{ row.count }}</td>
+              <td>{{ row.hours | decimalNumber }}</td>
+              <td>{{ row.value | decimalNumber }}</td>
+              <td>{{ row.lastDate | date: 'dd/MM/yyyy' }}</td>
+              <td>
+                <button type="button" class="btn small" (click)="openVolunteer(row)">פרטים</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7"><app-empty-state message="אין פעילות בטווח שנבחר"></app-empty-state></td></tr>
+          }
+        }
+      </tbody>
+    </table>
+
+    <mat-paginator
+      [length]="ranking.totalCount()"
+      [pageIndex]="ranking.pageIndex()"
+      [pageSize]="ranking.pageSize()"
+      [pageSizeOptions]="ranking.pageSizeOptions"
+      (page)="ranking.changePage($event)"
+      aria-label="בחירת עמוד"
+    ></mat-paginator>
+  </div>
+</div>

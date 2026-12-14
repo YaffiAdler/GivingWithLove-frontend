@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpStatusCode } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
@@ -10,7 +10,9 @@ import {
   VolunteerStats,
 } from '../../models/stats.model';
 import { apiUrl } from '../api-url';
+import { silentErrorStatuses } from '../http/silent-error-statuses';
 import { toHttpParams } from './http-params';
+import { notFoundAsNull } from './not-found-as-null';
 
 const RESOURCE = 'stats';
 
@@ -36,10 +38,14 @@ export class StatsApiService {
     });
   }
 
-  project(id: number, filter: StatsFilter = {}): Observable<ProjectStats> {
-    return this.http.get<ProjectStats>(apiUrl(RESOURCE, `projects/${id}`), {
-      params: toFilterParams(filter),
-    });
+  /** One project or department; emits `null` on 404 (unknown code), without an error notification. */
+  findProject(id: number, filter: StatsFilter = {}): Observable<ProjectStats | null> {
+    return notFoundAsNull(
+      this.http.get<ProjectStats>(apiUrl(RESOURCE, `projects/${id}`), {
+        params: toFilterParams(filter),
+        context: silentErrorStatuses(HttpStatusCode.NotFound),
+      }),
+    );
   }
 }
 

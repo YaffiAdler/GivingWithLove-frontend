@@ -1,5 +1,11 @@
 import { Routes } from '@angular/router';
 
+function loadProjectStatsPage() {
+  return import('./features/analytics/project-stats/project-stats-page').then(
+    (m) => m.ProjectStatsPage,
+  );
+}
+
 export const routes: Routes = [
   { path: '', redirectTo: 'home', pathMatch: 'full' },
   {
@@ -54,20 +60,25 @@ export const routes: Routes = [
     loadComponent: () => import('./features/positions/position').then((m) => m.Position),
   },
   {
-    path: 'midData/:code',
-    loadComponent: () => import('./features/analytics/mid-data/mid-data').then((m) => m.MidData),
-  },
-  {
-    path: 'deepDataDisplay/:code',
+    path: 'data',
     loadComponent: () =>
-      import('./features/analytics/deep-data-display/deep-data-display').then(
-        (m) => m.DeepDataDisplay,
+      import('./features/analytics/overview/analytics-overview-page').then(
+        (m) => m.AnalyticsOverviewPage,
       ),
   },
   {
-    path: 'data',
+    path: 'analytics/projects/:code',
+    loadComponent: loadProjectStatsPage,
+  },
+  // Old addresses of the department and project pages, kept so saved links keep working.
+  { path: 'midData/:code', loadComponent: loadProjectStatsPage },
+  { path: 'deepDataDisplay/:code', loadComponent: loadProjectStatsPage },
+  {
+    path: 'analytics/volunteers',
     loadComponent: () =>
-      import('./features/analytics/data-display/data-display').then((m) => m.DataDisplay),
+      import('./features/analytics/volunteer-ranking/volunteer-ranking-page').then(
+        (m) => m.VolunteerRankingPage,
+      ),
   },
   {
     path: 'login',
