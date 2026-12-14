@@ -14,8 +14,7 @@ import { PersonNamePipe } from '../../../shared/pipes/person-name.pipe';
 import { EmptyState } from '../../../shared/ui/empty-state';
 import { ErrorState } from '../../../shared/ui/error-state';
 import { Loading } from '../../../shared/ui/loading';
-import { VolunteerDetails } from '../volunteer-details/volunteer-details';
-import { VolunteerDetailsData } from '../volunteer-details/volunteer-details-data';
+import { openVolunteerDetails } from '../volunteer-details/open-volunteer-details';
 
 /** The columns the server can sort the volunteer list by. */
 const VOLUNTEER_SORT_COLUMNS: readonly VolunteerSort[] = ['name', 'code'];
@@ -64,7 +63,6 @@ export class AllVolunteers {
 
   goToVolunteerDetails(volunteer: Volunteer) {
     this.isD = true;
-    const data: VolunteerDetailsData = { volunteerCode: volunteer.volunteerCode };
-    this.dialog.open(VolunteerDetails, { width: '800px', height: '600px', data });
+    openVolunteerDetails(this.dialog, volunteer.volunteerCode);
   }
 }

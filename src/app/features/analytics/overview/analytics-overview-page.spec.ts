@@ -1,18 +1,18 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 
-import { MidData } from './mid-data';
+import { AnalyticsOverviewPage } from './analytics-overview-page';
 
-describe('MidData', () => {
-  let component: MidData;
-  let fixture: ComponentFixture<MidData>;
+describe('AnalyticsOverviewPage', () => {
+  let component: AnalyticsOverviewPage;
+  let fixture: ComponentFixture<AnalyticsOverviewPage>;
 
   beforeEach(async () => {
     await TestBed.configureTestingModule({
-      imports: [MidData]
+      imports: [AnalyticsOverviewPage]
     })
     .compileComponents();
 
-    fixture = TestBed.createComponent(MidData);
+    fixture = TestBed.createComponent(AnalyticsOverviewPage);
     component = fixture.componentInstance;
     fixture.detectChanges();
   });

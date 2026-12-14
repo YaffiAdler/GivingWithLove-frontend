@@ -1,4 +1,4 @@
-import { computed, signal } from '@angular/core';
+import { computed, linkedSignal, Signal, signal } from '@angular/core';
 import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl } from '@angular/forms';
 import { PageEvent } from '@angular/material/paginator';
@@ -24,18 +24,35 @@ export interface ServerPageQuery<TSort extends string> {
   search: string;
 }
 
+/** Where a list opens, e.g. restored from the URL. pageIndex is 0-based, as in mat-paginator. */
+export interface InitialListPage {
+  pageIndex: number;
+  pageSize: number;
+}
+
+const NO_FILTER = signal(undefined).asReadonly();
+
 /**
  * State of a list that is paged, sorted and searched on the server.
  * A new query cancels the request still in flight (switchMap), and the search box is debounced.
+ * An optional `filter` (e.g. a date range) is passed to `load`; a new filter returns to the first page.
  * Must be created in an injection context (a field initializer or constructor).
  */
-export function createServerPagedList<TItem, TSort extends string>(config: {
-  initialSort: ListSort<TSort>;
-  load: (query: ServerPageQuery<TSort>) => Observable<PagedResult<TItem>>;
+export function createServerPagedList<TItem, TSort extends string, TFilter = undefined>(config: {
+  initialSort: ListSort<TSort> | null;
+  initialPage?: InitialListPage;
+  filter?: Signal<TFilter>;
+  load: (query: ServerPageQuery<TSort>, filter: TFilter) => Observable<PagedResult<TItem>>;
 }) {
+  const filter = config.filter ?? (NO_FILTER as Signal<TFilter>);
   const searchControl = new FormControl('', { nonNullable: true });
-  const pageIndex = signal(0);
-  const pageSize = signal(DEFAULT_PAGE_SIZE);
+  // Starts on the initial page; every later filter change resets it to the first page.
+  const pageIndex = linkedSignal<TFilter, number>({
+    source: filter,
+    computation: (_filter, previous) =>
+      previous === undefined ? (config.initialPage?.pageIndex ?? 0) : 0,
+  });
+  const pageSize = signal(config.initialPage?.pageSize ?? DEFAULT_PAGE_SIZE);
   const sort = signal<ListSort<TSort> | null>(config.initialSort);
   const search = signal('');
   const reloadCount = signal(0);
@@ -54,16 +71,19 @@ export function createServerPagedList<TItem, TSort extends string>(config: {
       search.set(text);
     });
 
-  const query = computed<ServerPageQuery<TSort>>(() => {
+  const query = computed<{ page: ServerPageQuery<TSort>; filter: TFilter }>(() => {
     // Read only to re-run the query when reload() is called.
     reloadCount();
     const currentSort = sort();
     return {
-      page: pageIndex() + 1,
-      pageSize: pageSize(),
-      sort: currentSort?.active,
-      direction: currentSort?.direction,
-      search: search(),
+      page: {
+        page: pageIndex() + 1,
+        pageSize: pageSize(),
+        sort: currentSort?.active,
+        direction: currentSort?.direction,
+        search: search(),
+      },
+      filter: filter(),
     };
   });
 
@@ -73,8 +93,8 @@ export function createServerPagedList<TItem, TSort extends string>(config: {
         loading.set(true);
         failed.set(false);
       }),
-      switchMap((pageQuery) =>
-        config.load(pageQuery).pipe(
+      switchMap((current) =>
+        config.load(current.page, current.filter).pipe(
           // The error interceptor already told the user; here the list only switches to its error state.
           catchError(() => {
             failed.set(true);
@@ -82,7 +102,16 @@ export function createServerPagedList<TItem, TSort extends string>(config: {
           }),
         ),
       ),
-      tap(() => loading.set(false)),
+      tap((page) => {
+        // A page past the end (an old link, or rows gone since) moves to the last page; that one
+        // query is the only extra request, and the list stays in its loading state meanwhile.
+        const lastPage = lastPageIndex(page?.totalCount ?? 0, pageSize());
+        if (page && page.items.length === 0 && pageIndex() > lastPage) {
+          pageIndex.set(lastPage);
+          return;
+        }
+        loading.set(false);
+      }),
     ),
     { initialValue: null },
   );
@@ -91,6 +120,7 @@ export function createServerPagedList<TItem, TSort extends string>(config: {
     searchControl,
     pageIndex: pageIndex.asReadonly(),
     pageSize: pageSize.asReadonly(),
+    sort: sort.asReadonly(),
     loading: loading.asReadonly(),
     failed: failed.asReadonly(),
     items: computed(() => result()?.items ?? []),
@@ -112,4 +142,9 @@ export function createServerPagedList<TItem, TSort extends string>(config: {
       reloadCount.update((count) => count + 1);
     },
   };
+}
+
+/** The 0-based index of the last page; 0 for an empty list. */
+export function lastPageIndex(totalCount: number, pageSize: number): number {
+  return Math.max(0, Math.ceil(totalCount / pageSize) - 1);
 }

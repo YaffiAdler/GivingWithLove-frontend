@@ -1,17 +1,18 @@
+// The colors default to the dark dialog theme; a page on another background sets the variables.
 .kpi-card {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   padding: 16px 12px;
-  background: #071a22;
-  border: 1px solid #00bcd4;
+  background: var(--kpi-card-background, #071a22);
+  border: 1px solid var(--kpi-card-border, #00bcd4);
   border-radius: 14px;
   text-align: center;
 }
 
 .kpi-value {
-  color: #00e5ff;
+  color: var(--kpi-card-value-color, #00e5ff);
   font-size: 28px;
   font-weight: bold;
 }
@@ -21,5 +22,5 @@
 }
 
 .kpi-label {
-  color: #e0f7fa;
+  color: var(--kpi-card-label-color, #e0f7fa);
 }

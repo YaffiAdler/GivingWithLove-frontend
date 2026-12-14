@@ -1,0 +1,32 @@
+.department {
+  margin-bottom: 12px;
+  word-break: break-word;
+}
+
+.department-link {
+  color: #3b82f6;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.department-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.project-link {
+  padding: 4px 8px;
+  border: 1px solid #e3eef8;
+  border-radius: 8px;
+  background: #f7fbff;
+  color: #1f3b57;
+  font-size: 12px;
+  text-decoration: none;
+}
+
+.department-link:hover,
+.project-link:hover {
+  text-decoration: underline;
+}

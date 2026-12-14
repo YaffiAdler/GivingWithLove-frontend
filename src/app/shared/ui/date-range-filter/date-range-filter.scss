@@ -1,3 +1,4 @@
+// The colors default to the dark dialog theme; a page on another background sets the variables.
 .date-range-filter {
   display: flex;
   flex-wrap: wrap;
@@ -13,16 +14,16 @@
 
 .date-range-preset {
   padding: 6px 14px;
-  border: 1px solid #00bcd4;
+  border: 1px solid var(--date-range-accent, #00bcd4);
   border-radius: 999px;
   background: transparent;
-  color: #e0f7fa;
+  color: var(--date-range-text, #e0f7fa);
   cursor: pointer;
 }
 
 .date-range-preset.active {
-  background: #00bcd4;
-  color: #002a33;
+  background: var(--date-range-accent, #00bcd4);
+  color: var(--date-range-active-text, #002a33);
 }
 
 .date-range-inputs {
@@ -39,18 +40,18 @@
 
 .date-range-inputs input {
   padding: 6px 8px;
-  border: 1px solid #00bcd4;
+  border: 1px solid var(--date-range-accent, #00bcd4);
   border-radius: 8px;
-  background: #071a22;
-  color: #e0f7fa;
-  color-scheme: dark;
+  background: var(--date-range-input-background, #071a22);
+  color: var(--date-range-text, #e0f7fa);
+  color-scheme: var(--date-range-color-scheme, dark);
 }
 
 .date-range-inputs input[aria-invalid='true'] {
-  border-color: #ff8a80;
+  border-color: var(--date-range-error, #ff8a80);
 }
 
 .date-range-error {
   flex-basis: 100%;
-  color: #ff8a80;
+  color: var(--date-range-error, #ff8a80);
 }

@@ -1,0 +1,139 @@
+<div class="page analytics-page">
+  <div class="analytics-header">
+    <h1 class="title">פעילות הארגון</h1>
+    <div class="analytics-actions">
+      @if (isLoggedIn()) {
+        <a class="btn" [routerLink]="rankingLink" [queryParams]="rangeState.linkParams()">
+          דירוג מתנדבים
+        </a>
+      }
+      <button type="button" class="btn export" [disabled]="!loadedStats()" (click)="exportCsv()">
+        ייצוא ל-CSV
+      </button>
+    </div>
+  </div>
+
+  <div class="analytics-panel">
+    <app-date-range-filter
+      [range]="rangeState.range()"
+      (rangeChange)="rangeState.setRange($event)"
+    ></app-date-range-filter>
+  </div>
+
+  @if (stats.isLoading()) {
+    <app-loading message="טוען נתוני פעילות..."></app-loading>
+  } @else if (stats.error()) {
+    <app-error-state message="שגיאה בטעינת נתוני הפעילות" (retry)="stats.reload()"></app-error-state>
+  } @else if (loadedStats(); as overview) {
+    <div class="kpi-grid">
+      <app-kpi-card label="התנדבויות" [value]="overview.totalVolunteerings"></app-kpi-card>
+      <app-kpi-card label="מתנדבים פעילים" [value]="overview.activeVolunteers"></app-kpi-card>
+      <app-kpi-card label="שעות" [value]="overview.totalHours" format="decimal"></app-kpi-card>
+      <app-kpi-card label="שווי" unit="₪" [value]="overview.totalValue" format="decimal"></app-kpi-card>
+    </div>
+
+    @if (overview.totalVolunteerings === 0) {
+      <app-empty-state message="אין פעילות בטווח שנבחר"></app-empty-state>
+    } @else {
+      <div class="chart-grid">
+        <section class="analytics-panel chart-panel wide">
+          <h2>לפי חודש</h2>
+          <div class="chart-container">
+            <canvas baseChart type="line" [data]="monthsChart()" [options]="lineOptions"></canvas>
+          </div>
+        </section>
+
+        <section class="analytics-panel chart-panel">
+          <h2>לפי אגף</h2>
+          @if (overview.byDepartment.length) {
+            <p class="chart-note">לחיצה על עמודה פותחת את דף האגף</p>
+            <div class="chart-container">
+              <canvas
+                baseChart
+                type="bar"
+                [data]="departmentsChart()"
+                [options]="departmentBarOptions"
+              ></canvas>
+            </div>
+          } @else {
+            <app-empty-state message="אין התנדבויות שמשויכות לאגף"></app-empty-state>
+          }
+        </section>
+
+        <section class="analytics-panel chart-panel">
+          <h2>לפי פרויקט</h2>
+          @if (overview.byProject.length) {
+            <div class="chart-container">
+              <canvas
+                baseChart
+                type="bar"
+                [data]="projectsChart()"
+                [options]="horizontalBarOptions"
+              ></canvas>
+            </div>
+          } @else {
+            <app-empty-state message="אין התנדבויות שמשויכות לפרויקט"></app-empty-state>
+          }
+        </section>
+
+        <section class="analytics-panel chart-panel wide">
+          <h2>לפי תת-פרויקט</h2>
+          @if (overview.bySubProject.length) {
+            <div class="chart-container">
+              <canvas
+                baseChart
+                type="bar"
+                [data]="subProjectsChart()"
+                [options]="horizontalBarOptions"
+              ></canvas>
+            </div>
+          } @else {
+            <app-empty-state message="אין התנדבויות שמשויכות לתת-פרויקט"></app-empty-state>
+          }
+        </section>
+      </div>
+      <p class="chart-note">
+        בגרפי האגף, הפרויקט ותת-הפרויקט נספרות רק התנדבויות שמשויכות אליהם, ולכן הסכום שלהם יכול
+        להיות קטן ממספר ההתנדבויות הכולל.
+      </p>
+    }
+  }
+
+  <section class="analytics-panel">
+    <h2>פילוח לפי אגפים</h2>
+
+    @if (departments.isLoading()) {
+      <app-loading></app-loading>
+    } @else if (departments.error()) {
+      <app-error-state message="שגיאה בטעינת האגפים" (retry)="departments.reload()"></app-error-state>
+    } @else {
+      @for (department of departments.value() ?? []; track department.projectCode) {
+        <div class="department">
+          <a
+            class="department-link"
+            [routerLink]="projectLink(department.projectCode)"
+            [queryParams]="rangeState.linkParams()"
+          >
+            {{ department.projectName }}
+          </a>
+
+          @if (department.projects.length) {
+            <div class="department-projects">
+              @for (project of department.projects; track project.projectCode) {
+                <a
+                  class="project-link"
+                  [routerLink]="projectLink(project.projectCode)"
+                  [queryParams]="rangeState.linkParams()"
+                >
+                  {{ project.projectName }}
+                </a>
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <app-empty-state message="אין אגפים"></app-empty-state>
+      }
+    }
+  </section>
+</div>

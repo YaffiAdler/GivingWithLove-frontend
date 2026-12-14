@@ -1,9 +1,6 @@
 // The host fills the dialog and only the details box scrolls, so the title stays in view and
 // the dialog surface never shows a second scrollbar.
-// The dialog overlay gets dir="ltr" from Material (the app provides no Directionality), so the
-// page's RTL direction is set here again.
 :host {
-  direction: rtl;
   display: flex;
   flex-direction: column;
   align-items: center;

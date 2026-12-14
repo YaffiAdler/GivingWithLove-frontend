@@ -1,0 +1,129 @@
+<div class="page analytics-page">
+  <nav class="breadcrumb" aria-label="מיקום">
+    <a [routerLink]="overviewLink" [queryParams]="rangeState.linkParams()">פעילות הארגון</a>
+    @if (department(); as parent) {
+      <span class="breadcrumb-separator" aria-hidden="true">‹</span>
+      <a [routerLink]="projectLink(parent.projectCode)" [queryParams]="rangeState.linkParams()">
+        {{ parent.projectName }}
+      </a>
+    }
+    @if (loadedStats(); as current) {
+      <span class="breadcrumb-separator" aria-hidden="true">‹</span>
+      <span aria-current="page">{{ current.projectName }}</span>
+    }
+  </nav>
+
+  @if (notFound()) {
+    <section class="analytics-panel not-found">
+      <h1 class="title">הפרויקט לא נמצא</h1>
+      <p>ייתכן שהקישור ישן או שהפרויקט נמחק.</p>
+      <a class="btn" [routerLink]="overviewLink" [queryParams]="rangeState.linkParams()">
+        חזרה לפעילות הארגון
+      </a>
+    </section>
+  } @else {
+    <div class="analytics-header">
+      <h1 class="title">
+        @if (loadedStats(); as current) {
+          {{ current.isDepartment ? 'אגף' : 'פרויקט' }}: {{ current.projectName }}
+        } @else {
+          נתוני פרויקט
+        }
+      </h1>
+    </div>
+
+    <div class="analytics-panel">
+      <app-date-range-filter
+        [range]="rangeState.range()"
+        (rangeChange)="rangeState.setRange($event)"
+      ></app-date-range-filter>
+    </div>
+
+    @if (stats.isLoading()) {
+      <app-loading message="טוען נתוני פעילות..."></app-loading>
+    } @else if (stats.error()) {
+      <app-error-state message="שגיאה בטעינת נתוני הפעילות" (retry)="stats.reload()"></app-error-state>
+    } @else if (loadedStats(); as project) {
+      <div class="kpi-grid">
+        <app-kpi-card label="התנדבויות" [value]="project.totalVolunteerings"></app-kpi-card>
+        <app-kpi-card label="מתנדבים" [value]="project.distinctVolunteers"></app-kpi-card>
+        <app-kpi-card label="שעות" [value]="project.totalHours" format="decimal"></app-kpi-card>
+        <app-kpi-card label="שווי" unit="₪" [value]="project.totalValue" format="decimal"></app-kpi-card>
+      </div>
+
+      @if (project.totalVolunteerings === 0) {
+        <app-empty-state message="אין פעילות בטווח שנבחר"></app-empty-state>
+      } @else {
+        <div class="chart-grid">
+          <section class="analytics-panel chart-panel wide">
+            <h2>לפי חודש</h2>
+            <div class="chart-container">
+              <canvas baseChart type="line" [data]="monthsChart()" [options]="lineOptions"></canvas>
+            </div>
+          </section>
+
+          <section class="analytics-panel chart-panel">
+            <h2>{{ childrenTitle() }}</h2>
+            @if (project.byChild.length) {
+              @if (project.isDepartment) {
+                <p class="chart-note">
+                  לחיצה על עמודה פותחת את דף הפרויקט. "{{ departmentOwnRowLabel }}" הן התנדבויות
+                  שנרשמו על האגף עצמו ולא על אחד מהפרויקטים שלו.
+                </p>
+              }
+              <div class="chart-container">
+                <canvas
+                  baseChart
+                  type="bar"
+                  [data]="childrenChart()"
+                  [options]="project.isDepartment ? departmentChildrenBarOptions : childrenBarOptions"
+                ></canvas>
+              </div>
+            } @else {
+              <app-empty-state
+                [message]="project.isDepartment ? 'אין פרויקטים עם פעילות באגף' : 'אין תתי פרויקטים עם פעילות'"
+              ></app-empty-state>
+            }
+          </section>
+
+          <section class="analytics-panel chart-panel">
+            <h2>מתנדבים מובילים</h2>
+            @if (project.topVolunteers.length) {
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th>שם</th>
+                    <th>התנדבויות</th>
+                    <th>שעות</th>
+                    <th>התנדבות אחרונה</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (volunteer of project.topVolunteers; track volunteer.volunteerCode) {
+                    <tr>
+                      <td>
+                        <button
+                          type="button"
+                          class="link-button"
+                          title="פרטי המתנדב"
+                          (click)="openVolunteer(volunteer.volunteerCode)"
+                        >
+                          {{ (volunteer | personName) || 'מתנדב ' + volunteer.volunteerCode }}
+                        </button>
+                      </td>
+                      <td>{{ volunteer.count }}</td>
+                      <td>{{ volunteer.hours | decimalNumber }}</td>
+                      <td>{{ volunteer.lastDate | date: 'dd/MM/yyyy' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            } @else {
+              <app-empty-state message="אין מתנדבים בטווח שנבחר"></app-empty-state>
+            }
+          </section>
+        </div>
+      }
+    }
+  }
+</div>
